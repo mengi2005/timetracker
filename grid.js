@@ -104,14 +104,16 @@ export function createGrid({
   scroll.append(rows);
   wrapper.classList.toggle('plan-grid', plan && !mini);
   wrapper.append(headings, scroll);
-  if (!mini) enablePointer(rows, scroll, cells, slots, ymd, plan, onSelect, onAdd);
+  // 계획: 빈 칸 어디든 추가. 기록: 이미 지나간(칸 끝이 현재 이전인) 빈 칸만 추가.
+  const canAdd = index => plan || slotTime(index + 1, ymd) <= now;
+  if (!mini) enablePointer(rows, scroll, cells, slots, ymd, canAdd, onSelect, onAdd);
   return {
     wrapper, scroll, row: index => rows.querySelector(`[data-row="${index}"]`),
     clearPreview: () => rows.querySelectorAll('.dragged').forEach(cell => cell.classList.remove('dragged'))
   };
 }
 
-function enablePointer(rows, scroll, cells, slots, ymd, plan, onSelect, onAdd) {
+function enablePointer(rows, scroll, cells, slots, ymd, canAdd, onSelect, onAdd) {
   let gesture;
   let frame;
   let painted = [];
@@ -166,7 +168,7 @@ function enablePointer(rows, scroll, cells, slots, ymd, plan, onSelect, onAdd) {
     const first = Number(tile.dataset.slot);
     gesture = { id: event.pointerId, first, last: first, x: event.clientX, y: event.clientY,
       initialY: event.clientY, initialX: event.clientX, scroll: scroll.scrollTop,
-      adding: Boolean(plan && !slots[first] && onAdd), moved: false };
+      adding: Boolean(onAdd && !slots[first] && canAdd(first)), moved: false };
     rows.classList.add('pointer-active');
     rows.setPointerCapture(event.pointerId);
     if (gesture.adding) {

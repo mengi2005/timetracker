@@ -8,7 +8,9 @@ const paths = {
   check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
-  prev: '<path d="m15 5-7 7 7 7"/>'
+  prev: '<path d="m15 5-7 7 7 7"/>',
+  down: '<path d="m5 9 7 7 7-7"/>',
+  up: '<path d="m5 15 7-7 7 7"/>'
 };
 
 export function icon(name, size = 22) {

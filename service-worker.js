@@ -1,7 +1,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `time-tracker:${scope}:`;
 // Increment this version when app shell assets change.
-const cacheName = `${cachePrefix}v1`;
+const cacheName = `${cachePrefix}v2`;
 const appShell = [
   './',
   './index.html',
@@ -24,7 +24,7 @@ const navigationPaths = new Set([new URL(scope).pathname, new URL(indexUrl).path
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
     cache.addAll(appShell.map(url => new Request(url, { cache: 'reload' }))),
-  ));
+  ).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

@@ -42,6 +42,8 @@ const sync = createSync({
 });
 
 if (demo) document.documentElement.classList.add('demo');
+// 포커스 이동 등으로 #app 이 밀려 올라가도 바로 제자리로 돌린다(하단 탭이 뜨는 현상 방지).
+$('#app').addEventListener('scroll', event => { event.currentTarget.scrollTop = 0; });
 calendarButton.innerHTML = icon('calendar');
 calendarButton.addEventListener('click', () => modal === 'calendar' ? closeModal() : openCalendar(ymd));
 const tabs = Object.entries(tabNames).map(([name, title]) => {
@@ -138,10 +140,10 @@ function render({ preserve = false } = {}) {
           selectedId = item?.id === selectedId ? null : item?.id ?? null;
           if (selectedId) expanded = false;
           render({ preserve: true });
-          $('.record-summary')?.scrollIntoView({ block: 'nearest' });
+          revealNode($('.record-summary'));
         }
       },
-      onAdd: range => openEdit('plans', { ...range, title: '', color: 8 }, true)
+      onAdd: tab === 'plan' ? range => openEdit('plans', { ...range, title: '', color: 8 }, true) : addPastRecord
     });
     viewScroll = grid.scroll;
     screen.append(grid.wrapper);
@@ -158,6 +160,25 @@ function render({ preserve = false } = {}) {
       Math.max(0, row - Math.max(0, visible - (tab === 'plan' ? 3 : 1)));
     viewScroll.scrollTop = tab === 'review' ? first * 46 : (grid.row(first)?.offsetTop ?? 0);
   }
+}
+
+// scrollIntoView 는 overflow:hidden 인 #app 까지 밀어 올려 하단 탭이 떠 보이게 하므로
+// 그리드 스크롤 영역만 직접 움직인다.
+function revealNode(node) {
+  const scroller = viewScroll;
+  if (!node || !scroller) return;
+  const box = scroller.getBoundingClientRect();
+  const rect = node.getBoundingClientRect();
+  if (rect.bottom > box.bottom) scroller.scrollTop += rect.bottom - box.bottom;
+  else if (rect.top < box.top) scroller.scrollTop -= box.top - rect.top;
+}
+const revealRow = index => revealNode(grid.row(index));
+
+// 기록하기 탭: 현재 시각 이전의 빈 칸을 드래그해 지난 활동을 기록한다.
+function addPastRecord(range) {
+  const end = Math.min(range.end, Math.floor(now() / 60000) * 60000);
+  if (end <= range.start) return;
+  openEdit('records', { start: range.start, end, title: '', color: 8 }, true);
 }
 
 function renderWhenIdle() {
@@ -201,25 +222,34 @@ function renderRecordSheet() {
     expanded = !expanded;
     if (expanded) selectedId = null;
     render({ preserve: true });
-    if (expanded && ymd === today) grid.row(Math.floor(slotIndex(now(), ymd) / 12))?.scrollIntoView({ block: 'nearest' });
+    if (expanded && ymd === today) revealRow(Math.floor(slotIndex(now(), ymd) / 12));
   };
-  const handle = button('handle-button', '', null);
-  handle.setAttribute('aria-label', expanded ? '기록 패널 접기' : '기록 패널 펼치기');
+  // 누르는 버튼(화살표). 탭은 click 하나로만 처리하고, 스와이프는 pointer 이벤트로 보조한다.
+  const handle = button('handle-button', expanded ? '기록 패널 접기' : '기록 패널 펼치기', null,
+    expanded ? 'down' : 'up', 24);
   handle.setAttribute('aria-expanded', expanded);
-  handle.append(element('span', 'handle'));
   let press;
+  let swiped = false;
   handle.addEventListener('pointerdown', event => {
     press = event.clientY;
-    handle.setPointerCapture(event.pointerId);
+    swiped = false;
   });
   handle.addEventListener('pointerup', event => {
     if (press === undefined) return;
     const offset = event.clientY - press;
     press = undefined;
-    if (Math.abs(offset) < 12 || (expanded ? offset > 0 : offset < 0)) toggle();
+    if (Math.abs(offset) < 12) return; // 탭 → click 이 처리
+    swiped = true; // 이어지는 click 은 무시
+    if (expanded ? offset > 0 : offset < 0) toggle();
   });
   handle.addEventListener('pointercancel', () => { press = undefined; });
-  handle.addEventListener('click', event => { if (event.detail === 0) toggle(); });
+  handle.addEventListener('click', () => {
+    if (swiped) {
+      swiped = false;
+      return;
+    }
+    toggle();
+  });
   sheet.append(handle);
   const name = element('div', 'current-name');
   if (current) name.append(swatch('activity-dot', current.color));
@@ -429,7 +459,7 @@ function timeRow(label, timestamp, setter, defaultDate) {
 
 function openEdit(key, original, adding = false) {
   const record = key === 'records';
-  const heading = adding ? '일정 추가하기' : record ? '기록 편집하기' : '일정 편집하기';
+  const heading = adding ? (record ? '기록 추가하기' : '일정 추가하기') : record ? '기록 편집하기' : '일정 편집하기';
   const draft = { ...original };
   const panel = element('section', 'edit-sheet' + (adding ? ' add-sheet' : ''));
   const body = element('div', 'sheet-content');
