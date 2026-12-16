@@ -30,7 +30,9 @@ input::placeholder, textarea::placeholder { color: #ab969d; opacity: 1; }
 p, h1, h2 { margin: 0; }
 svg { display: block; flex: none; }
 #app {
-  width: min(100%, 540px); height: 100vh; height: 100dvh; margin: auto; position: relative;
+  /* 100dvh 는 아이폰 홈 화면 앱에서 실제 화면보다 작게 잡히는 경우가 있어,
+     높이를 계산하지 않고 화면 위·아래 가장자리에 직접 붙인다. */
+  position: fixed; top: 0; bottom: 0; left: 0; right: 0; width: min(100%, 540px); margin: 0 auto;
   display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
   padding: var(--top) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
