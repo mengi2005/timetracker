@@ -45,11 +45,22 @@ if (demo) document.documentElement.classList.add('demo');
 // 포커스 이동 등으로 #app 이 밀려 올라가도 바로 제자리로 돌린다(하단 탭이 뜨는 현상 방지).
 $('#app').addEventListener('scroll', event => { event.currentTarget.scrollTop = 0; });
 // 키보드가 닫히거나 앱으로 돌아올 때 iOS 가 남기는 페이지 오프셋을 걷어낸다.
-const resetViewport = () => { scrollTo(0, 0); $('#app').scrollTop = 0; };
+// iOS 홈 화면 앱은 innerHeight 가 실제 화면보다 작게(상단 상태바 높이만큼) 잡힐 때가 있어
+// 하단 탭이 위로 뜬다. 이때만 실제 화면 높이(screen.height)로 앱 높이를 직접 맞춘다.
+function fitHeight() {
+  const app = $('#app');
+  if (navigator.standalone !== true) return;
+  const portrait = innerHeight >= innerWidth;
+  const full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  app.style.height = `${Math.max(innerHeight, full)}px`;
+}
+const resetViewport = () => { scrollTo(0, 0); $('#app').scrollTop = 0; fitHeight(); };
 addEventListener('focusout', () => setTimeout(resetViewport, 50));
 addEventListener('pageshow', resetViewport);
 addEventListener('resize', resetViewport);
+addEventListener('orientationchange', () => setTimeout(resetViewport, 200));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resetViewport(); });
+resetViewport();
 calendarButton.innerHTML = icon('calendar');
 calendarButton.addEventListener('click', () => modal === 'calendar' ? closeModal() : openCalendar(ymd));
 const tabs = Object.entries(tabNames).map(([name, title]) => {

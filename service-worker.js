@@ -1,7 +1,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `time-tracker:${scope}:`;
 // Increment this version when app shell assets change.
-const cacheName = `${cachePrefix}v3`;
+const cacheName = `${cachePrefix}v4`;
 const appShell = [
   './',
   './index.html',
